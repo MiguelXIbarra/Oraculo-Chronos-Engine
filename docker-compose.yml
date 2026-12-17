@@ -1,0 +1,47 @@
+services:
+  oraculo-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: oraculo-backend-api
+    restart: always
+    ports:
+      - "8006:8006"
+    environment:
+      - PORT=8006
+      - DEBUG=False
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-http://localhost:3001,http://localhost:3000}
+      - ORACULO_JWT_SECRET=${ORACULO_JWT_SECRET:-}
+      - ORACULO_MASTER_KEY=${ORACULO_MASTER_KEY:-}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+    volumes:
+      - oraculo_studio_data:/app/app/data
+      - oraculo_engine_data:/app/data
+    networks:
+      - oraculo-network
+
+  oraculo-frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:8006}
+    container_name: oraculo-web-cockpit
+    restart: always
+    ports:
+      - "3001:3001"
+    environment:
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:8006}
+    depends_on:
+      - oraculo-backend
+    networks:
+      - oraculo-network
+
+volumes:
+  oraculo_studio_data:
+  oraculo_engine_data:
+
+networks:
+  oraculo-network:
+    driver: bridge
